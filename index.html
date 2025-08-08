@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Simple 2D Ecosystem</title>
+  <style>
+    body { margin: 0; overflow: hidden; background: #eef; }
+    canvas { display: block; margin: auto; background: #a3d9a5; }
+  </style>
+</head>
+<body>
+  <canvas id="ecosystem"></canvas>
+  <script>
+    const canvas = document.getElementById('ecosystem');
+    const ctx = canvas.getContext('2d');
+
+    // Resize canvas to fill window
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // Animal class
+    class Animal {
+      constructor(x, y) {
+        this.x = x;
+        this.y = y;
+        this.energy = 100;
+        this.size = 10;
+        this.color = 'orange';
+        this.speed = 1.5;
+        this.direction = Math.random() * 2 * Math.PI;
+      }
+      move() {
+        this.x += Math.cos(this.direction) * this.speed;
+        this.y += Math.sin(this.direction) * this.speed;
+
+        // Bounce off edges
+        if (this.x < this.size) this.direction = Math.PI - this.direction;
+        if (this.x > canvas.width - this.size) this.direction = Math.PI - this.direction;
+        if (this.y < this.size) this.direction = -this.direction;
+        if (this.y > canvas.height - this.size) this.direction = -this.direction;
+
+        // Randomly change direction
+        if (Math.random() < 0.02) this.direction += (Math.random() - 0.5);
+        this.energy -= 0.1;
+      }
+      draw() {
+        ctx.beginPath();
+        ctx.fillStyle = this.color;
+        ctx.arc(this.x, this.y, this.size, 0, 2 * Math.PI);
+        ctx.fill();
+      }
+    }
+
+    // Plant class
+    class Plant {
+      constructor(x, y) {
+        this.x = x;
+        this.y = y;
+        this.size = 6;
+        this.color = 'green';
+      }
+      draw() {
+        ctx.beginPath();
+        ctx.fillStyle = this.color;
+        ctx.arc(this.x, this.y, this.size, 0, 2 * Math.PI);
+        ctx.fill();
+      }
+    }
+
+    const animals = [];
+    const plants = [];
+
+    // Spawn some initial plants and animals
+    for (let i = 0; i < 50; i++) {
+      plants.push(new Plant(Math.random() * canvas.width, Math.random() * canvas.height));
+    }
+    for (let i = 0; i < 20; i++) {
+      animals.push(new Animal(Math.random() * canvas.width, Math.random() * canvas.height));
+    }
+
+    function update() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Draw plants
+      plants.forEach(p => p.draw());
+
+      // Update and draw animals
+      for (let i = animals.length - 1; i >= 0; i--) {
+        let a = animals[i];
+        a.move();
+
+        // Check for plants to eat
+        for (let j = plants.length - 1; j >= 0; j--) {
+          let p = plants[j];
+          const dx = a.x - p.x;
+          const dy = a.y - p.y;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+
+          if (dist < a.size + p.size) {
+            a.energy += 30;
+            plants.splice(j, 1);
+            break;
+          }
+        }
+
+        // Reproduce if enough energy
+        if (a.energy > 150) {
+          a.energy /= 2;
+          animals.push(new Animal(a.x + 10, a.y + 10));
+        }
+
+        // Die if no energy
+        if (a.energy <= 0) {
+          animals.splice(i, 1);
+          continue;
+        }
+
+        a.draw();
+      }
+
+      // Regrow plants slowly
+      if (plants.length < 50 && Math.random() < 0.05) {
+        plants.push(new Plant(Math.random() * canvas.width, Math.random() * canvas.height));
+      }
+
+      requestAnimationFrame(update);
+    }
+
+    update();
+  </script>
+</body>
+</html>
